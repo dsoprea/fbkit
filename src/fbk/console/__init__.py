@@ -1,0 +1,1 @@
+"""Linux console TTY helpers for framebuffer kiosk apps."""

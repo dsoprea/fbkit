@@ -1,10 +1,14 @@
-# loadframebuffer
+# loadframebuffer (fbkit)
 
-Load images from disk, apply EXIF orientation and letterboxing, optional slideshow footer gutter, and write to a [linux-framebuffer](https://github.com/dsoprea/photoframebuffer) `Framebuffer`.
+Load images from disk, apply EXIF orientation and letterboxing, optional slideshow footer gutter,
+and write to a [linux-framebuffer](https://github.com/dsoprea/framebuffer) `Framebuffer`.
+
+Console keyboard input, VT session setup, PIL fonts, and kiosk overlays (countdown, spinner, toast)
+live in the same package under `fbk.console`, `fbk.style`, and `fbk.widget`.
 
 ## Install
 
-From the photoframebuffer repo, use `./script/install.sh`, or:
+From a repo that vendors both packages (e.g. gooc):
 
 ```
 pip install -e vendor/framebuffer
@@ -13,9 +17,9 @@ pip install -e vendor/fbkit
 
 `linux-framebuffer` must be installed before `loadframebuffer` (imported as `framebuffer`).
 
-## Usage
+## Quick start
 
-After install, display one image on a framebuffer and exit when any key is pressed:
+Display one image and exit when any key is pressed:
 
 ```
 lfb_image_show /dev/fb0 /path/to/photo.jpg
@@ -23,24 +27,37 @@ lfb_image_show /dev/fb0 /path/to/photo.jpg
 
 Library use:
 
-```
+```python
 import framebuffer.fb
+import framebuffer.linux_backend
 import fbk.image.helper
 
-backend = ...  # platform backend (e.g. framebuffer.linux_backend or framebuffer.adapter)
-fb = framebuffer.fb.Framebuffer(backend)
-fbk.image.helper.display_image(fb, "/path/to/photo.jpg", slideshow_gutter=True)
+backend = framebuffer.linux_backend.LinuxFramebufferBackend("/dev/fb0")
+device = framebuffer.fb.Framebuffer(backend)
+fbk.image.helper.display_image(device, "/path/to/photo.jpg", slideshow_gutter=True)
+device.close()
 ```
+
+For kiosk loops, status overlays, and fbcon-safe logging, see **[EXAMPLES.md](EXAMPLES.md)**.
+
+## Modules
 
 | Module | Role |
 |---|---|
 | `fbk.image.exif` | EXIF orientation and capture metadata |
-| `fbk.image` | Fit-to-viewport scaling and letterboxing (`fit_image`) |
+| `fbk.image.image` | Fit-to-viewport scaling and letterboxing (`fit_image`) |
 | `fbk.image.gutter` | Slideshow footer overlay |
 | `fbk.image.helper` | `display_image` orchestration |
+| `fbk.console.input` | Cbreak keyboard session and key polling |
+| `fbk.console.session` | VT cursor, blanking, `console_show_session` |
+| `fbk.console.stderr` | Detect console TTY stderr (fbcon-safe logging) |
+| `fbk.style.fonts` | PIL UI fonts (DejaVu paths + default fallback) |
+| `fbk.widget.countdown_spinner` | Clock / loading spinner / pre-refresh countdown overlay |
+| `fbk.widget.toast` | Bottom confirmation bar |
 
 ## Tests
 
 ```
 python -m unittest discover -v tests/
+python -m pytest tests/console tests/style tests/widget -p no:pytest_cov -q
 ```
