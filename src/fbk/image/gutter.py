@@ -7,7 +7,7 @@ import PIL.Image
 import PIL.ImageDraw
 import PIL.ImageFont
 
-import lfb.image.exif as exif
+import fbk.image.exif as exif
 
 # Padding in pixels between label text and the screen edges.
 _OVERLAY_PADDING = 10

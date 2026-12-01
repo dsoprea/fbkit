@@ -3,7 +3,7 @@
 import unittest
 import unittest.mock
 
-import lfb.entrypoint.lfb_image_show
+import fbk.entrypoint.lfb_image_show
 
 
 class TestWaitForAnyKey(unittest.TestCase):
@@ -14,9 +14,9 @@ class TestWaitForAnyKey(unittest.TestCase):
 
         with unittest.mock.patch("os.isatty", return_value=False):
             with unittest.mock.patch(
-                    "lfb.entrypoint.lfb_image_show.sys.stdin",
+                    "fbk.entrypoint.lfb_image_show.sys.stdin",
                     mock_stdin):
-                lfb.entrypoint.lfb_image_show._wait_for_any_key()
+                fbk.entrypoint.lfb_image_show._wait_for_any_key()
 
         mock_stdin.read.assert_called_once_with(1)
 
@@ -26,7 +26,7 @@ class TestWaitForAnyKey(unittest.TestCase):
                 with unittest.mock.patch("termios.tcsetattr") as mock_restore:
                     with unittest.mock.patch("tty.setraw"):
                         with unittest.mock.patch("os.read", return_value=b"a"):
-                            lfb.entrypoint.lfb_image_show._wait_for_any_key()
+                            fbk.entrypoint.lfb_image_show._wait_for_any_key()
 
                         mock_restore.assert_called_once()
 
@@ -46,10 +46,10 @@ class TestLfbImageShowMain(unittest.TestCase):
                     mock_framebuffer = unittest.mock.MagicMock()
                     mock_framebuffer_cls.return_value = mock_framebuffer
                     with unittest.mock.patch(
-                            "lfb.image.helper.display_image") as mock_display_image:
+                            "fbk.image.helper.display_image") as mock_display_image:
                         with unittest.mock.patch(
-                                "lfb.entrypoint.lfb_image_show._wait_for_any_key") as mock_wait:
-                            lfb.entrypoint.lfb_image_show.main()
+                                "fbk.entrypoint.lfb_image_show._wait_for_any_key") as mock_wait:
+                            fbk.entrypoint.lfb_image_show.main()
 
         mock_backend.close.assert_called_once()
         mock_display_image.assert_called_once_with(

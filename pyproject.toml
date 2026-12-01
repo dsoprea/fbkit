@@ -15,7 +15,7 @@ dependencies = [
 ]
 
 [project.scripts]
-lfb_image_show = "lfb.entrypoint.lfb_image_show:main"
+lfb_image_show = "fbk.entrypoint.lfb_image_show:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

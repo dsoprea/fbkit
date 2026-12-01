@@ -3,8 +3,8 @@
 import PIL.Image
 
 import framebuffer.fb
-from lfb.image import exif, gutter
-from lfb.image.image import fit_image
+from fbk.image import exif, gutter
+from fbk.image.image import fit_image
 
 
 def display_image(

@@ -1,4 +1,4 @@
-"""Tests for lfb.image.helper."""
+"""Tests for fbk.image.helper."""
 
 import datetime
 import os
@@ -9,7 +9,7 @@ import unittest.mock
 import PIL.Image
 
 import framebuffer.fb
-import lfb.image.helper
+import fbk.image.helper
 
 
 def _make_fb(width: int = 800, height: int = 600, bpp: int = 32) -> tuple:
@@ -35,20 +35,20 @@ class TestDisplayImage(unittest.TestCase):
         # display_image must seek to offset 0 before writing so prior content is overwritten.
         fb, mock_frame_buffer = _make_fb(2, 2, 32)
         with unittest.mock.patch("PIL.Image.open", return_value=PIL.Image.new("RGB", (2, 2))):
-            lfb.image.helper.display_image(fb, "/fake/image.jpg")
+            fbk.image.helper.display_image(fb, "/fake/image.jpg")
         mock_frame_buffer.seek.assert_called_once_with(0)
 
     def test_write_called_once(self):
         fb, mock_frame_buffer = _make_fb(2, 2, 32)
         with unittest.mock.patch("PIL.Image.open", return_value=PIL.Image.new("RGB", (2, 2))):
-            lfb.image.helper.display_image(fb, "/fake/image.jpg")
+            fbk.image.helper.display_image(fb, "/fake/image.jpg")
         mock_frame_buffer.write.assert_called_once()
 
     def test_written_data_length_32bpp(self):
         # For a 4×3 screen at 32 bpp, exactly 48 bytes must be written.
         fb, mock_frame_buffer = _make_fb(4, 3, 32)
         with unittest.mock.patch("PIL.Image.open", return_value=PIL.Image.new("RGB", (4, 3))):
-            lfb.image.helper.display_image(fb, "/fake/image.jpg")
+            fbk.image.helper.display_image(fb, "/fake/image.jpg")
         written = mock_frame_buffer.write.call_args[0][0]
         self.assertEqual(len(written), 48)
 
@@ -56,7 +56,7 @@ class TestDisplayImage(unittest.TestCase):
         # For a 4×3 screen at 16 bpp, exactly 24 bytes must be written.
         fb, mock_frame_buffer = _make_fb(4, 3, 16)
         with unittest.mock.patch("PIL.Image.open", return_value=PIL.Image.new("RGB", (4, 3))):
-            lfb.image.helper.display_image(fb, "/fake/image.jpg")
+            fbk.image.helper.display_image(fb, "/fake/image.jpg")
         written = mock_frame_buffer.write.call_args[0][0]
         self.assertEqual(len(written), 24)
 
@@ -66,10 +66,10 @@ class TestDisplayImage(unittest.TestCase):
 
         with unittest.mock.patch("PIL.Image.open", return_value=source_image):
             with unittest.mock.patch(
-                "lfb.image.exif._apply_exif_orientation",
+                "fbk.image.exif._apply_exif_orientation",
                 return_value=source_image,
             ) as apply_orientation:
-                lfb.image.helper.display_image(fb, "/fake/image.jpg")
+                fbk.image.helper.display_image(fb, "/fake/image.jpg")
 
         apply_orientation.assert_called_once_with(source_image)
 
@@ -97,14 +97,14 @@ class TestDisplayImage(unittest.TestCase):
 
             with unittest.mock.patch("PIL.Image.open", return_value=mock_img):
                 with unittest.mock.patch(
-                    "lfb.image.exif._apply_exif_orientation",
+                    "fbk.image.exif._apply_exif_orientation",
                     side_effect=lambda image: image,
                 ):
                     with unittest.mock.patch(
-                        "lfb.image.gutter._draw_white_outlined_text",
+                        "fbk.image.gutter._draw_white_outlined_text",
                         side_effect=_capture,
                     ):
-                        lfb.image.helper.display_image(
+                        fbk.image.helper.display_image(
                             fb,
                             image_path,
                             slideshow_gutter=True,

@@ -8,8 +8,8 @@ import tty
 
 import framebuffer.fb
 import framebuffer.linux_backend
-import lfb.config.entrypoint.lfb_image_show
-import lfb.image.helper
+import fbk.config.entrypoint.lfb_image_show
+import fbk.image.helper
 
 
 def _wait_for_any_key() -> None:
@@ -34,7 +34,7 @@ def main() -> None:
     """Open the framebuffer, show the image, and wait for a key press."""
 
     parser = argparse.ArgumentParser(
-        prog=lfb.config.entrypoint.lfb_image_show.PROG_NAME,
+        prog=fbk.config.entrypoint.lfb_image_show.PROG_NAME,
         description=(
             "Display an image file on a Linux framebuffer device. "
             "Press any key to exit."),
@@ -55,7 +55,7 @@ def main() -> None:
     try:
         device = framebuffer.fb.Framebuffer(backend)
 
-        lfb.image.helper.display_image(device, argument_namespace.image_filepath)
+        fbk.image.helper.display_image(device, argument_namespace.image_filepath)
 
         # Hold the image until the operator dismisses it.
         _wait_for_any_key()
