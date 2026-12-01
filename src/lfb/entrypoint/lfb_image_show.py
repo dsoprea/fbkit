@@ -9,7 +9,7 @@ import tty
 import framebuffer.fb
 import framebuffer.linux_backend
 import lfb.config.entrypoint.lfb_image_show
-import lfb.helper
+import lfb.image.helper
 
 
 def _wait_for_any_key() -> None:
@@ -55,7 +55,7 @@ def main() -> None:
     try:
         device = framebuffer.fb.Framebuffer(backend)
 
-        lfb.helper.display_image(device, argument_namespace.image_filepath)
+        lfb.image.helper.display_image(device, argument_namespace.image_filepath)
 
         # Hold the image until the operator dismisses it.
         _wait_for_any_key()

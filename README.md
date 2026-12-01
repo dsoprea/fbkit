@@ -25,19 +25,19 @@ Library use:
 
 ```
 import framebuffer.fb
-import lfb.helper
+import lfb.image.helper
 
 backend = ...  # platform backend (e.g. framebuffer.linux_backend or framebuffer.adapter)
 fb = framebuffer.fb.Framebuffer(backend)
-lfb.helper.display_image(fb, "/path/to/photo.jpg", slideshow_gutter=True)
+lfb.image.helper.display_image(fb, "/path/to/photo.jpg", slideshow_gutter=True)
 ```
 
 | Module | Role |
 |---|---|
-| `lfb.exif` | EXIF orientation and capture metadata |
-| `lfb.image` | Fit-to-viewport scaling and letterboxing |
-| `lfb.gutter` | Slideshow footer overlay |
-| `lfb.helper` | `display_image` orchestration |
+| `lfb.image.exif` | EXIF orientation and capture metadata |
+| `lfb.image` | Fit-to-viewport scaling and letterboxing (`fit_image`) |
+| `lfb.image.gutter` | Slideshow footer overlay |
+| `lfb.image.helper` | `display_image` orchestration |
 
 ## Tests
 

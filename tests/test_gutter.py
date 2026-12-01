@@ -1,4 +1,4 @@
-"""Tests for lfb.gutter."""
+"""Tests for lfb.image.gutter."""
 
 import datetime
 import os
@@ -8,7 +8,7 @@ import unittest.mock
 
 import PIL.Image
 
-import lfb.gutter
+import lfb.image.gutter
 
 
 class TestFormatMtimeGutterTimestamp(unittest.TestCase):
@@ -23,7 +23,7 @@ class TestFormatMtimeGutterTimestamp(unittest.TestCase):
                 datetime.datetime.fromtimestamp(expected_seconds).strftime("%Y:%m:%d %H:%M:%S")
             expected_label = "{expected_label} (MTIME)".format(expected_label=expected_label)
             self.assertEqual(
-                lfb.gutter._format_mtime_gutter_timestamp(image_path),
+                lfb.image.gutter._format_mtime_gutter_timestamp(image_path),
                 expected_label,
             )
         finally:
@@ -39,10 +39,10 @@ class TestSlideshowGutterLine(unittest.TestCase):
 
         img = PIL.Image.new("RGB", (320, 80))
         with unittest.mock.patch(
-            "lfb.gutter._draw_white_outlined_text",
+            "lfb.image.gutter._draw_white_outlined_text",
             side_effect=_capture,
         ):
-            lfb.gutter._draw_slideshow_gutter(
+            lfb.image.gutter._draw_slideshow_gutter(
                 img,
                 40,
                 "/photos/vacation/beach.jpg",
@@ -59,10 +59,10 @@ class TestSlideshowGutterLine(unittest.TestCase):
 
         img = PIL.Image.new("RGB", (320, 80))
         with unittest.mock.patch(
-            "lfb.gutter._draw_white_outlined_text",
+            "lfb.image.gutter._draw_white_outlined_text",
             side_effect=_capture,
         ):
-            lfb.gutter._draw_slideshow_gutter(
+            lfb.image.gutter._draw_slideshow_gutter(
                 img,
                 40,
                 "/photos/vacation/beach.jpg",

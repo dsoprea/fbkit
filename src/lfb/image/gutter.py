@@ -7,7 +7,7 @@ import PIL.Image
 import PIL.ImageDraw
 import PIL.ImageFont
 
-import lfb.exif
+import lfb.image.exif as exif
 
 # Padding in pixels between label text and the screen edges.
 _OVERLAY_PADDING = 10
@@ -86,7 +86,7 @@ def resolve_gutter_timestamp_model(
 ) -> tuple[str | None, str | None]:
     """Return timestamp and model strings for the gutter line, with mtime fallback."""
 
-    timestamp, model = lfb.exif._extract_exif_timestamp_model(img)
+    timestamp, model = exif._extract_exif_timestamp_model(img)
 
     # When EXIF has no capture time, show the file mtime instead.
     if not timestamp:

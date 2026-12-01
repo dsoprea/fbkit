@@ -46,7 +46,7 @@ class TestLfbImageShowMain(unittest.TestCase):
                     mock_framebuffer = unittest.mock.MagicMock()
                     mock_framebuffer_cls.return_value = mock_framebuffer
                     with unittest.mock.patch(
-                            "lfb.helper.display_image") as mock_display_image:
+                            "lfb.image.helper.display_image") as mock_display_image:
                         with unittest.mock.patch(
                                 "lfb.entrypoint.lfb_image_show._wait_for_any_key") as mock_wait:
                             lfb.entrypoint.lfb_image_show.main()
