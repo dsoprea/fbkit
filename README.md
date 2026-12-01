@@ -8,7 +8,7 @@ From the photoframebuffer repo, use `./script/install.sh`, or:
 
 ```
 pip install -e vendor/framebuffer
-pip install -e vendor/image
+pip install -e vendor/fbkit
 ```
 
 `linux-framebuffer` must be installed before `loadframebuffer` (imported as `framebuffer`).
