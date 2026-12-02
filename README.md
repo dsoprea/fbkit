@@ -28,17 +28,14 @@ lfb_image_show /dev/fb0 /path/to/photo.jpg
 Library use:
 
 ```python
-import framebuffer.fb
-import framebuffer.linux_backend
+import fbk.framebuffer.kiosk
 import fbk.image.helper
 
-backend = framebuffer.linux_backend.LinuxFramebufferBackend("/dev/fb0")
-device = framebuffer.fb.Framebuffer(backend)
-fbk.image.helper.display_image(device, "/path/to/photo.jpg", slideshow_gutter=True)
-device.close()
+with fbk.framebuffer.kiosk.framebuffer_kiosk("/dev/fb0") as device:
+    fbk.image.helper.display_image(device, "/path/to/photo.jpg", slideshow_gutter=True)
 ```
 
-For kiosk loops, status overlays, and fbcon-safe logging, see **[EXAMPLES.md](EXAMPLES.md)**.
+For kiosk loops, status overlays, and fbcon-safe logging, see **[EXAMPLES.md](EXAMPLES.md)** and **[TRICKY_BUGS.md](TRICKY_BUGS.md)**.
 
 ## Modules
 
@@ -50,7 +47,9 @@ For kiosk loops, status overlays, and fbcon-safe logging, see **[EXAMPLES.md](EX
 | `fbk.image.helper` | `display_image` orchestration |
 | `fbk.console.input` | Cbreak keyboard session and key polling |
 | `fbk.console.session` | VT cursor, blanking, `console_show_session` |
-| `fbk.console.stderr` | Detect console TTY stderr (fbcon-safe logging) |
+| `fbk.console.stderr` | Console TTY detection, `write_line_safe` |
+| `fbk.console.keepalive` | `wait_with_keepalive` redraw loop |
+| `fbk.framebuffer.kiosk` | `framebuffer_kiosk` device + VT session |
 | `fbk.style.fonts` | PIL UI fonts (DejaVu paths + default fallback) |
 | `fbk.widget.countdown_spinner` | Clock / loading spinner / pre-refresh countdown overlay |
 | `fbk.widget.toast` | Bottom confirmation bar |

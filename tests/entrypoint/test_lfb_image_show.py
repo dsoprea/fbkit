@@ -1,61 +1,60 @@
 """Tests for lfb_image_show entrypoint."""
 
+import contextlib
 import unittest
 import unittest.mock
 
 import fbk.entrypoint.lfb_image_show
 
 
-class TestWaitForAnyKey(unittest.TestCase):
-    def test_non_tty_reads_one_byte(self):
-        mock_stdin = unittest.mock.MagicMock()
-        mock_stdin.fileno.return_value = 0
-        mock_stdin.read.return_value = "x"
-
+class TestPollAnyKey(unittest.TestCase):
+    def test_non_tty_returns_none_after_timeout(self):
         with unittest.mock.patch("os.isatty", return_value=False):
-            with unittest.mock.patch(
-                    "fbk.entrypoint.lfb_image_show.sys.stdin",
-                    mock_stdin):
-                fbk.entrypoint.lfb_image_show._wait_for_any_key()
+            with unittest.mock.patch("time.sleep") as mock_sleep:
+                result = fbk.entrypoint.lfb_image_show._poll_any_key(1.0)
+        self.assertIsNone(result)
+        mock_sleep.assert_called_once_with(1.0)
 
-        mock_stdin.read.assert_called_once_with(1)
-
-    def test_tty_uses_raw_mode(self):
+    def test_tty_uses_raw_mode_when_ready(self):
         with unittest.mock.patch("os.isatty", return_value=True):
-            with unittest.mock.patch("termios.tcgetattr", return_value=[]):
-                with unittest.mock.patch("termios.tcsetattr") as mock_restore:
-                    with unittest.mock.patch("tty.setraw"):
-                        with unittest.mock.patch("os.read", return_value=b"a"):
-                            fbk.entrypoint.lfb_image_show._wait_for_any_key()
-
-                        mock_restore.assert_called_once()
+            with unittest.mock.patch("select.select", return_value=([0], [], [])):
+                with unittest.mock.patch("termios.tcgetattr", return_value=[]):
+                    with unittest.mock.patch("termios.tcsetattr") as mock_restore:
+                        with unittest.mock.patch("tty.setraw"):
+                            with unittest.mock.patch("os.read", return_value=b"a"):
+                                result = fbk.entrypoint.lfb_image_show._poll_any_key(1.0)
+        self.assertTrue(result)
+        mock_restore.assert_called_once()
 
 
 class TestLfbImageShowMain(unittest.TestCase):
-    def test_displays_image_and_waits_for_key(self):
-        mock_backend = unittest.mock.MagicMock()
+    def test_displays_image_and_waits_with_keepalive(self):
+        mock_device = unittest.mock.MagicMock()
+
+        @contextlib.contextmanager
+        def fake_kiosk(_device_filepath):
+            yield mock_device
 
         with unittest.mock.patch(
                 "sys.argv",
                 ["lfb_image_show", "/dev/fb0", "/path/to/image.jpg"]):
             with unittest.mock.patch(
-                    "framebuffer.linux_backend.LinuxFramebufferBackend",
-                    return_value=mock_backend):
+                    "fbk.framebuffer.kiosk.framebuffer_kiosk",
+                    side_effect=fake_kiosk):
                 with unittest.mock.patch(
-                        "framebuffer.fb.Framebuffer") as mock_framebuffer_cls:
-                    mock_framebuffer = unittest.mock.MagicMock()
-                    mock_framebuffer_cls.return_value = mock_framebuffer
+                        "fbk.image.helper.display_image") as mock_display_image:
                     with unittest.mock.patch(
-                            "fbk.image.helper.display_image") as mock_display_image:
-                        with unittest.mock.patch(
-                                "fbk.entrypoint.lfb_image_show._wait_for_any_key") as mock_wait:
-                            fbk.entrypoint.lfb_image_show.main()
+                            "fbk.console.keepalive.wait_with_keepalive") as mock_wait:
+                        fbk.entrypoint.lfb_image_show.main()
 
-        mock_backend.close.assert_called_once()
-        mock_display_image.assert_called_once_with(
-            mock_framebuffer,
+        self.assertEqual(mock_display_image.call_count, 1)
+        mock_display_image.assert_called_with(
+            mock_device,
             "/path/to/image.jpg")
         mock_wait.assert_called_once()
+        call_args = mock_wait.call_args[0]
+        self.assertIs(call_args[0], mock_device)
+        self.assertEqual(call_args[3], float("inf"))
 
 
 if __name__ == "__main__":

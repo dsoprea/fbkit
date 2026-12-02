@@ -1,57 +1,79 @@
 # fbkit examples
 
 `loadframebuffer` (`fbk`) bundles image display, console TTY helpers, fonts, and PIL overlays.
-Install `linux-framebuffer` first, then `loadframebuffer`. See [README.md](README.md).
+Install `linux-framebuffer` first, then `loadframebuffer`. See [README.md](README.md) and [TRICKY_BUGS.md](TRICKY_BUGS.md).
+
+## Kiosk checklist (fbcon on the same VT as `/dev/fb0`)
+
+1. Use `fbk.framebuffer.kiosk.framebuffer_kiosk` or `console_show_session` for the process lifetime.
+2. Do not write to stdout/stderr on an interactive console TTY; use `write_line_safe` or redirect (`2>file`).
+3. While idle, call `wait_with_keepalive` so the image is redrawn every few seconds.
+4. Call `Framebuffer.sync_geometry()` before redraw when the session is long-lived (keepalive does this).
+5. Call `Framebuffer.close()` when finished (kiosk helper does this).
 
 ## Generic: minimal static image on fb0
 
 ```python
-import framebuffer.fb
-import framebuffer.linux_backend
-import PIL.Image
+import fbk.framebuffer.kiosk
+import fbk.image.helper
 
-backend = framebuffer.linux_backend.LinuxFramebufferBackend("/dev/fb0")
-device = framebuffer.fb.Framebuffer(backend)
-image = PIL.Image.new("RGB", (device.width, device.height), (40, 80, 120))
-device.write_image(image)
-device.close()
+with fbk.framebuffer.kiosk.framebuffer_kiosk("/dev/fb0") as device:
+    fbk.image.helper.display_image(device, "/path/to/photo.jpg")
 ```
 
-Optional: wrap the session with `fbk.console.session.console_show_session` on a console TTY
-so the text cursor stays hidden and the screen does not blank.
+## Generic: wait for input with keepalive
+
+```python
+import fbk.console.input
+import fbk.console.keepalive
+import fbk.framebuffer.kiosk
+
+with fbk.framebuffer.kiosk.framebuffer_kiosk("/dev/fb0") as device:
+  # device.write_image(...) or display_image(...)
+
+    def redraw():
+        device.write_image(build_frame())
+
+    with fbk.console.input.navigation_keyboard_session() as keyboard:
+        fbk.console.keepalive.wait_with_keepalive(
+            device,
+            redraw,
+            keyboard.read_key,
+            30.0,
+        )
+```
 
 ## Generic: interactive kiosk loop
 
 ```python
-import time
-import framebuffer.fb
-import framebuffer.linux_backend
 import fbk.console.input
-import fbk.console.session
+import fbk.console.keepalive
+import fbk.framebuffer.kiosk
 import fbk.widget.countdown_spinner
 import PIL.Image
+from datetime import datetime
 
-backend = framebuffer.linux_backend.LinuxFramebufferBackend("/dev/fb0")
-device = framebuffer.fb.Framebuffer(backend)
-last_updated = time.time()
-
-def build_frame():
+def build_frame(device):
     base = PIL.Image.new("RGB", (device.width, device.height), (32, 33, 36))
-    # ... draw your content on base ...
-    from datetime import datetime
+  # ... draw your content on base ...
     return fbk.widget.countdown_spinner.compose_refresh_status(
-        base, datetime.datetime.now().astimezone())
+        base, datetime.now().astimezone())
 
-cursor_tty_fd = fbk.console.session.choose_cursor_tty_fd()
-with fbk.console.session.console_show_session(cursor_tty_fd):
+with fbk.framebuffer.kiosk.framebuffer_kiosk("/dev/fb0") as device:
     with fbk.console.input.navigation_keyboard_session() as keyboard:
         while True:
-            device.write_image(build_frame())
-            key_name = keyboard.read_key(5.0)
+            def redraw():
+                device.write_image(build_frame(device))
+
+            key_name = fbk.console.keepalive.wait_with_keepalive(
+                device,
+                redraw,
+                keyboard.read_key,
+                5.0,
+            )
             if key_name == "quit":
                 device.clear()
                 break
-device.close()
 ```
 
 Keys come from `fbk.console.input` (`quit` = Escape, `screenshot` = s/S, arrows, etc.).
@@ -61,13 +83,10 @@ Save screenshots in application code; `fbk.widget.toast` can confirm the path.
 
 ```python
 import math
-import time
-from datetime import datetime
-
+import fbk.console.keepalive
 import fbk.widget.countdown_spinner as status
 
 REFRESH_INTERVAL_SECONDS = 30.0
-KEEPALIVE_SECONDS = 5.0
 
 def redraw(device, base_image, last_updated, remaining_until_refresh):
     if remaining_until_refresh <= status.REFRESH_COUNTDOWN_LEAD_SECONDS:
@@ -83,49 +102,36 @@ def redraw(device, base_image, last_updated, remaining_until_refresh):
 # During a slow fetch, use spinner_mode="loading" and increment spinner_frame each draw.
 ```
 
-## Generic: stderr-safe refresh logging
+## Generic: fbcon-safe logging
 
 ```python
-import sys
 import fbk.console.stderr
 
-if not fbk.console.stderr.stderr_is_interactive_tty():
-    sys.stderr.write("refresh ok\n")
-    sys.stderr.flush()
+fbk.console.stderr.write_line_safe("refresh ok\n")
 ```
 
-On fbcon, stderr on the same VT as `/dev/fb0` can repaint text over the framebuffer.
-Redirect logs (`2>file`) or gate them as above.
-
-## Reference pattern: photoframebuffer / single-image slideshow
-
-Stack for one photo full-screen (see also `lfb_image_show`):
+## Reference pattern: photoframebuffer slideshow
 
 ```python
-import framebuffer.fb
-import framebuffer.linux_backend
+import fbk.console.keepalive
+import fbk.console.stderr
+import fbk.framebuffer.kiosk
 import fbk.image.helper
 
-backend = framebuffer.linux_backend.LinuxFramebufferBackend("/dev/fb0")
-device = framebuffer.fb.Framebuffer(backend)
-fbk.image.helper.display_image(
-    device,
-    "/path/to/photo.jpg",
-    slideshow_gutter=True)
-device.close()
-```
+def poll_navigation_key(timeout):
+    ...  # app-specific raw or navigation keyboard
 
-`slideshow_gutter=True` adds EXIF-aware footer labels via `fbk.image.gutter`.
+with fbk.framebuffer.kiosk.framebuffer_kiosk("/dev/fb0") as device:
+    fbk.image.helper.display_image(device, path, slideshow_gutter=True)
+    fbk.console.stderr.write_line_safe("displaying: {0}".format(path))
+    fbk.console.keepalive.wait_with_keepalive(
+        device,
+        lambda: fbk.image.helper.display_image(device, path, slideshow_gutter=True),
+        poll_navigation_key,
+        300.0,
+    )
+```
 
 ## Reference pattern: gooc-style calendar kiosk
 
-[gooc](https://github.com/dsoprea/gooc) (this repo’s parent app) composes:
-
-1. Prefetch on **stderr** before opening fb0 when stderr is not the console TTY.
-2. `fbk.console.session.console_show_session` for the show lifetime.
-3. App-specific week PIL from `gooc.render.week_view` (not in fbkit).
-4. Show loop: 30s refresh, ~5s keepalive redraw, last 10s countdown
-   (`REFRESH_COUNTDOWN_LEAD_SECONDS`), toast on screenshot via `fbk.widget.toast`.
-5. `GOOC_REFRESH_STDERR=1` (gooc-only) forces refresh logs on a TTY for debugging.
-
-See `src/gooc/entrypoint/gooc.py` (`_run_show_display_loop`, `run_show`).
+[gooc](https://github.com/dsoprea/gooc) composes prefetch logging, `framebuffer_kiosk`, week PIL rendering, and a show loop with keepalive plus refresh overlays. See `src/gooc/entrypoint/gooc.py`.

@@ -12,7 +12,12 @@ def display_image(
     path: str,
     slideshow_gutter: bool = False,
 ) -> None:
-    """Load an image file, prepare pixels, and write them to the framebuffer."""
+    """Load an image file, prepare pixels, and write them to the framebuffer.
+
+    Does not change console VT state. On fbcon (same VT as /dev/fb0), wrap the
+    session with fbk.console.session.console_show_session and redraw periodically
+    via fbk.console.keepalive.wait_with_keepalive.
+    """
 
     img = PIL.Image.open(path)
 
